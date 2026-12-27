@@ -1,0 +1,658 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MeetingPulse · 会纪录 — 本地一键录屏与 AI 双语会议纪要</title>
+  <meta name="description" content="一次买断、无月费、数据留本机。支持系统声音与麦克风双路录屏、DeepSeek 官方语音转文字、结构化会议纪要与中英日双语对照导出。" />
+  <style>
+    :root, [data-theme="dark"] {
+      --bg: #0B0F17;
+      --bg-elev: #0E1420;
+      --card: #111722;
+      --card-2: #161E2D;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --text: #F2F5F9;
+      --text-sec: #94A0B5;
+      --text-muted: #64748B;
+      --blue: #3B82F6;
+      --blue-soft: rgba(59, 130, 246, 0.14);
+      --red: #E63B2E;
+      --green: #22C55E;
+      --purple: #8B5CF6;
+      --shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      --font: "Microsoft YaHei", "PingFang SC", -apple-system, "SF Pro Text", "Segoe UI", sans-serif;
+    }
+    [data-theme="light"] {
+      --bg: #F5F7FA;
+      --bg-elev: #FFFFFF;
+      --card: #FFFFFF;
+      --card-2: #F8FAFC;
+      --border: rgba(15, 23, 42, 0.09);
+      --border-strong: rgba(15, 23, 42, 0.16);
+      --text: #0F172A;
+      --text-sec: #475569;
+      --text-muted: #64748B;
+      --blue: #2563EB;
+      --blue-soft: rgba(37, 99, 235, 0.1);
+      --red: #DC2626;
+      --green: #16A34A;
+      --purple: #7C3AED;
+      --shadow: 0 18px 42px rgba(15, 23, 42, 0.09);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: var(--font);
+      background:
+        radial-gradient(1000px 520px at 80% -8%, rgba(59, 130, 246, 0.12), transparent 60%),
+        radial-gradient(760px 420px at 12% 20%, rgba(230, 59, 46, 0.06), transparent 60%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1140px; margin: 0 auto; padding: 0 24px; }
+    .tabular { font-variant-numeric: tabular-nums; }
+
+    /* Nav */
+    header {
+      position: sticky; top: 0; z-index: 40;
+      background: color-mix(in srgb, var(--bg) 82%, transparent);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav {
+      height: 68px; display: flex; align-items: center; justify-content: space-between; gap: 18px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; }
+    .nav-links { display: flex; align-items: center; gap: 24px; font-size: 13.5px; color: var(--text-sec); }
+    .nav-links a:hover { color: var(--text); }
+    .nav-actions { display: flex; align-items: center; gap: 8px; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 10px 18px; border-radius: 11px;
+      border: 1px solid var(--border-strong); background: var(--card);
+      color: var(--text); font-size: 14px; font-weight: 600; cursor: pointer;
+      transition: transform 0.14s, background 0.14s, border-color 0.14s;
+      white-space: nowrap;
+    }
+    .btn:hover { background: var(--card-2); transform: translateY(-1px); }
+    .btn-primary {
+      background: var(--blue); border-color: transparent; color: #FFFFFF;
+      box-shadow: 0 8px 24px rgba(59, 130, 246, 0.3);
+    }
+    .btn-primary:hover { background: #2563EB; }
+    .btn-sm { padding: 7px 12px; font-size: 13px; border-radius: 9px; }
+    .btn-icon { width: 36px; height: 36px; padding: 0; border-radius: 10px; }
+
+    /* Hero */
+    .hero { padding: 72px 0 56px; text-align: center; }
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 5px 14px; border-radius: 999px;
+      background: var(--blue-soft); border: 1px solid rgba(59, 130, 246, 0.3);
+      color: var(--blue); font-size: 12.5px; font-weight: 600; margin-bottom: 22px;
+    }
+    .dot-rec { width: 7px; height: 7px; border-radius: 50%; background: var(--red); display: inline-block; }
+    h1 {
+      margin: 0 auto 18px; max-width: 820px;
+      font-size: clamp(34px, 5vw, 54px); line-height: 1.16; letter-spacing: -0.025em; font-weight: 800;
+    }
+    .lead {
+      margin: 0 auto 30px; max-width: 660px; font-size: 17px; color: var(--text-sec);
+    }
+    .hero-cta { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+    .hero-meta { font-size: 12.5px; color: var(--text-muted); margin-bottom: 44px; }
+    .hero-mirrors {
+      display: flex; justify-content: center; align-items: center; gap: 14px; flex-wrap: wrap;
+      font-size: 13px; color: var(--text-sec); margin: -2px 0 12px;
+    }
+    .hero-mirrors a {
+      color: var(--blue); text-decoration: none;
+      border-bottom: 1px dashed color-mix(in srgb, var(--blue) 45%, transparent);
+      padding-bottom: 1px; transition: opacity 0.14s;
+    }
+    .hero-mirrors a:hover { opacity: 0.82; }
+    .hero-mirrors .sep { color: var(--text-muted); }
+
+    /* Interactive App Preview Mockup */
+    .mockup {
+      background: var(--card); border: 1px solid var(--border-strong);
+      border-radius: 20px; box-shadow: var(--shadow); overflow: hidden; text-align: left;
+    }
+    .mock-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 18px; background: var(--bg-elev); border-bottom: 1px solid var(--border);
+    }
+    .mock-dots { display: flex; gap: 7px; }
+    .mock-dots span { width: 10px; height: 10px; border-radius: 50%; background: rgba(148, 160, 181, 0.28); }
+    .mock-tabs { display: flex; gap: 6px; }
+    .mock-tab {
+      border: 1px solid transparent; background: transparent; color: var(--text-sec);
+      font-size: 12.5px; font-weight: 600; padding: 5px 12px; border-radius: 8px; cursor: pointer;
+    }
+    .mock-tab.active { background: var(--blue-soft); color: var(--blue); border-color: rgba(59, 130, 246, 0.28); }
+    .mock-body { padding: 26px; min-height: 290px; }
+    .mock-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .mock-card {
+      background: var(--card-2); border: 1px solid var(--border); border-radius: 14px; padding: 18px;
+    }
+    .mock-card h4 { margin: 0 0 8px; font-size: 13.5px; }
+    .mock-card p, .mock-card li { margin: 0; font-size: 13px; color: var(--text-sec); }
+    .mock-card ul { margin: 0; padding-left: 18px; }
+    .mock-wave { display: flex; align-items: center; justify-content: center; gap: 5px; height: 46px; margin: 16px 0; }
+    .mock-wave i { display: block; width: 5px; border-radius: 999px; background: var(--blue); }
+
+    /* Sections */
+    section { padding: 64px 0; }
+    .sec-head { text-align: center; margin-bottom: 40px; }
+    .sec-head h2 { margin: 0 0 10px; font-size: 30px; letter-spacing: -0.02em; }
+    .sec-head p { margin: 0 auto; max-width: 580px; color: var(--text-sec); font-size: 15px; }
+
+    /* Features */
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 26px;
+    }
+    .feat-icon {
+      width: 42px; height: 42px; border-radius: 12px; background: var(--blue-soft);
+      color: var(--blue); display: flex; align-items: center; justify-content: center; margin-bottom: 14px;
+    }
+    .card h3 { margin: 0 0 8px; font-size: 17px; }
+    .card p { margin: 0; color: var(--text-sec); font-size: 14px; }
+
+    /* Comparison table */
+    .cmp-wrap {
+      background: var(--card); border: 1px solid var(--border); border-radius: 18px; overflow: hidden;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { padding: 15px 20px; border-bottom: 1px solid var(--border); text-align: left; }
+    tr:last-child td { border-bottom: none; }
+    th { font-size: 12.5px; color: var(--text-muted); background: var(--bg-elev); font-weight: 700; }
+    .hl { color: var(--green); font-weight: 600; }
+
+    /* Pricing */
+    .price-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 20px;
+      padding: 28px; display: flex; flex-direction: column; gap: 16px; position: relative;
+    }
+    .price-card.featured {
+      border-color: rgba(59, 130, 246, 0.55);
+      box-shadow: 0 18px 46px rgba(59, 130, 246, 0.16);
+    }
+    .ribbon {
+      position: absolute; top: 16px; right: 18px;
+      font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 999px;
+      background: var(--blue-soft); color: var(--blue);
+    }
+    .price { font-size: 38px; font-weight: 800; line-height: 1.1; }
+    .price small { font-size: 13px; color: var(--text-muted); font-weight: 500; }
+    .price-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 9px; font-size: 13.5px; color: var(--text-sec); flex: 1; }
+    .price-list li { display: flex; align-items: flex-start; gap: 8px; }
+    .price-list svg { color: var(--green); flex-shrink: 0; margin-top: 3px; }
+
+    /* Steps & FAQ */
+    .step-num {
+      display: inline-flex; width: 32px; height: 32px; border-radius: 10px;
+      background: var(--blue-soft); color: var(--blue); font-weight: 800; font-size: 14px;
+      align-items: center; justify-content: center; margin-bottom: 12px;
+    }
+    details {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 16px 20px; margin-bottom: 10px;
+    }
+    summary { font-weight: 600; cursor: pointer; font-size: 14.5px; list-style: none; display: flex; justify-content: space-between; align-items: center; }
+    summary::-webkit-details-marker { display: none; }
+    details p { margin: 10px 0 0; font-size: 13.5px; color: var(--text-sec); }
+
+    footer {
+      border-top: 1px solid var(--border); padding: 32px 0 42px;
+      font-size: 13px; color: var(--text-muted);
+    }
+    .foot-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; }
+    .foot-links { display: flex; gap: 20px; }
+    .foot-links a:hover { color: var(--text); }
+
+    @media (max-width: 860px) {
+      .nav-links { display: none; }
+      .grid-2, .grid-3, .mock-grid { grid-template-columns: 1fr; }
+      .hero { padding-top: 46px; }
+    }
+  </style>
+</head>
+<body>
+  <script>
+    // ======= 上线前只需修改这里的 4 个链接 =======
+    window.CHECKOUT_CONFIG = {
+      version: 'v1.2.0',
+      downloadWin: 'https://github.com/andy1234321-max/meetingpulse-releases/releases/download/v1.2.0/MeetingPulse-Setup-1.2.0.exe',
+      downloadWinZip: 'https://github.com/andy1234321-max/meetingpulse-releases/releases/download/v1.2.0/MeetingPulse-1.2.0-win-x64.zip',
+      downloadMac: 'https://github.com/andy1234321-max/meetingpulse-releases/releases/download/v1.2.0/MeetingPulse-1.2.0-arm64.dmg',
+      releasesPage: 'https://github.com/andy1234321-max/meetingpulse-releases/releases/latest',
+      downloadQuark: 'https://pan.quark.cn/s/f658d21b3d54',
+      buyProCn: 'https://mbd.pub/',          // 替换为面包多 / 爱发电商品链接
+      buyProGlobal: 'https://lemonsqueezy.com/', // 替换为 Lemon Squeezy 商品链接
+      buyTeamCn: 'https://mbd.pub/',
+      buyTeamGlobal: 'https://lemonsqueezy.com/',
+    };
+  </script>
+
+  <header>
+    <div class="container nav">
+      <div class="brand">
+        <svg width="28" height="28" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <rect x="2" y="2" width="28" height="28" rx="8" fill="#111722" stroke="rgba(255,255,255,0.16)" stroke-width="1.2"/>
+          <rect x="6.5" y="9" width="19" height="12.5" rx="2.6" stroke="#F2F5F9" stroke-width="1.7"/>
+          <path d="M12.5 24.5h7M16 21.5v3" stroke="#94A0B5" stroke-width="1.6" stroke-linecap="round"/>
+          <path d="M10.5 14.5v1.5M13.2 12.8v4.9M16 11.4v7.7M18.8 13.1v4.3M21.5 14.3v1.9" stroke="#3B82F6" stroke-width="1.7" stroke-linecap="round"/>
+          <circle cx="24" cy="8.5" r="3.2" fill="#E63B2E" stroke="#111722" stroke-width="1.2"/>
+        </svg>
+        <span>MeetingPulse <span style="color:var(--text-muted);font-weight:500;font-size:13px;" data-i18n="brandSub">会纪录</span></span>
+      </div>
+      <nav class="nav-links">
+        <a href="#features" data-i18n="navFeatures">核心能力</a>
+        <a href="#compare" data-i18n="navCompare">方案对比</a>
+        <a href="#pricing" data-i18n="navPricing">买断定价</a>
+        <a href="#faq" data-i18n="navFaq">常见问题</a>
+      </nav>
+      <div class="nav-actions">
+        <button class="btn btn-sm" id="langBtn">EN</button>
+        <button class="btn btn-icon" id="themeBtn" title="切换暗/浅色主题" aria-label="Toggle theme">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        </button>
+        <a class="btn btn-sm btn-primary" href="#pricing" data-i18n="navBuy">获取买断版</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container">
+        <div class="eyebrow"><span class="dot-rec"></span> <span data-i18n="eyebrow">v1.2.0 正式版 · 原生支持 DeepSeek 一把 Key 全流程</span></div>
+        <h1 data-i18n="heroTitle">本地一键录屏，自动整理并翻译双语会议纪要</h1>
+        <p class="lead" data-i18n="heroLead">
+          录音录像与纪要 100% 保存在你的电脑上，不上传第三方会议云。支持自带 DeepSeek / 百炼 / OpenAI / Ollama 密钥，一次买断无月费。
+        </p>
+        <div class="hero-cta">
+          <a class="btn btn-primary" id="dlWin" href="https://github.com/andy1234321-max/meetingpulse-releases/releases/download/v1.2.0/MeetingPulse-Setup-1.2.0.exe">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 5.5l8-1.2v7.2H3V5.5zm9-1.4L21 3v8.5h-9V4.1zM3 12.5h8v7.2L3 18.5v-6zm9 0h9V21l-9-1.1v-7.4z"/></svg>
+            <span data-i18n="dlWin">下载 Windows 安装包 (v1.2.0)</span>
+          </a>
+          <a class="btn" id="dlMac" href="https://github.com/andy1234321-max/meetingpulse-releases/releases/download/v1.2.0/MeetingPulse-1.2.0-arm64.dmg">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>
+            <span data-i18n="dlMac">下载 macOS 版 (M 系列)</span>
+          </a>
+        </div>
+        <div class="hero-mirrors">
+          <a id="dlQuark" href="https://pan.quark.cn/s/f658d21b3d54" target="_blank" rel="noopener" data-i18n="dlQuark">国内加速分流（夸克网盘 · 含 Win/Mac 全套）</a>
+          <span class="sep">·</span>
+          <a id="dlWinZip" href="https://github.com/andy1234321-max/meetingpulse-releases/releases/download/v1.2.0/MeetingPulse-1.2.0-win-x64.zip" target="_blank" rel="noopener" data-i18n="dlWinZip">Windows 免安装便携版</a>
+          <span class="sep">·</span>
+          <a id="dlAll" href="https://github.com/andy1234321-max/meetingpulse-releases/releases/latest" target="_blank" rel="noopener" data-i18n="dlAll">GitHub 全部版本</a>
+        </div>
+        <div class="hero-meta" data-i18n="heroMeta">免费完整试用 3 场真实会议 · 无需注册账号 · Windows 10/11 &amp; macOS Apple Silicon</div>
+
+        <!-- Interactive mockup -->
+        <div class="mockup">
+          <div class="mock-bar">
+            <div class="mock-dots"><span></span><span></span><span></span></div>
+            <div class="mock-tabs">
+              <button class="mock-tab active" data-tab="rec" data-i18n="tabRec">录屏工作台</button>
+              <button class="mock-tab" data-tab="min" data-i18n="tabMin">结构化纪要</button>
+              <button class="mock-tab" data-tab="bi" data-i18n="tabBi">双语对照翻译</button>
+            </div>
+            <div class="tabular" style="font-size:12px;color:var(--text-muted)">v1.2.0</div>
+          </div>
+          <div class="mock-body">
+            <div id="panel-rec" class="mock-grid">
+              <div class="mock-card">
+                <h4 data-i18n="mockRecTitle">Zoom / Teams / 腾讯会议同步捕获</h4>
+                <p data-i18n="mockRecDesc">自动识别屏幕与窗口缩略图，默认选中主屏幕。系统音频与麦克风实时混音并切分为 110 秒 16kHz 语音片，零 FFmpeg 依赖。</p>
+                <div class="mock-wave" aria-hidden="true">
+                  <i style="height:12px"></i><i style="height:24px"></i><i style="height:38px"></i><i style="height:26px"></i>
+                  <i style="height:42px;background:#E63B2E"></i><i style="height:30px"></i><i style="height:18px"></i>
+                  <i style="height:34px"></i><i style="height:22px"></i><i style="height:40px"></i><i style="height:16px"></i>
+                  <i style="height:28px"></i><i style="height:14px"></i>
+                </div>
+              </div>
+              <div class="mock-card">
+                <h4 data-i18n="mockCtrlTitle">置顶悬浮控制条 · 全局快捷键</h4>
+                <ul>
+                  <li data-i18n="mockCtrl1">Cmd / Ctrl + Shift + R 一键开录与停止</li>
+                  <li data-i18n="mockCtrl2">录制中随时按重点打点，自动绑定精确时间码</li>
+                  <li data-i18n="mockCtrl3">录完自动调用 DeepSeek 官方 ASR + 大模型出纪要</li>
+                  <li data-i18n="mockCtrl4">本地密钥链加密保存 API Key，绝不上传第三方</li>
+                </ul>
+              </div>
+            </div>
+            <div id="panel-min" class="mock-grid" style="display:none;">
+              <div class="mock-card">
+                <h4 data-i18n="mockMin1Title">会议概览与重要决议</h4>
+                <p data-i18n="mockMin1Desc">围绕大陆与台湾两地 3D-AOI / 3D-AXI 导入进度展开，确认软件补丁 v4.2 误报率降低约 18%，锁定 Q2 第一周 FAT 验收目标。</p>
+              </div>
+              <div class="mock-card">
+                <h4 data-i18n="mockMin2Title">行动项（Action Items）</h4>
+                <ul>
+                  <li data-i18n="mockMin2a">Ken：本周五发出 v4.2 发布说明与验证数据（高）</li>
+                  <li data-i18n="mockMin2b">林工：下周二提交汽车电子 PCB 节拍对照表（高）</li>
+                  <li data-i18n="mockMin2c">陈经理：下周三确认新竹站点 FAT 排期（中）</li>
+                </ul>
+              </div>
+            </div>
+            <div id="panel-bi" class="mock-grid" style="display:none;">
+              <div class="mock-card">
+                <h4>原文 · 中文纪要</h4>
+                <p>本次会议明确了汽车电子高密度 PCB 实测节拍对照表与新竹站点英文运维手册的前置交付节点，并提醒发运前核对电源与气源规格差异。</p>
+              </div>
+              <div class="mock-card" style="border-color:rgba(139,92,246,0.4)">
+                <h4 style="color:var(--purple)">Translation · English</h4>
+                <p>This meeting locked the delivery milestones for the automotive high-density PCB cycle-time benchmark and the English maintenance manual for the Hsinchu site, flagging pre-shipment power and air supply verification.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="features">
+      <div class="container">
+        <div class="sec-head">
+          <h2 data-i18n="featHead">专为高管、外贸与跨国技术团队设计</h2>
+          <p data-i18n="featSub">去掉花哨社交与云端绑架，只把录屏、转写、纪要、翻译与导出五件事做到极致。</p>
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <div class="feat-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></div>
+            <h3 data-i18n="f1t">双路录屏，开箱即用</h3>
+            <p data-i18n="f1d">同时捕获系统声音与麦克风，兼容 Zoom、Teams、Google Meet、腾讯会议；也可导入本地 MP4 / WebM / MP3 / WAV 或 TXT / SRT 文稿。</p>
+          </div>
+          <div class="card">
+            <div class="feat-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="7.5" cy="15.5" r="4.5"/><path d="M10.7 12.3L21 2M17 6l3 3"/></svg></div>
+            <h3 data-i18n="f2t">DeepSeek 一把 Key 跑通全流程</h3>
+            <p data-i18n="f2d">默认内置 DeepSeek 官方 ASR（每小时约 \$0.116）与大模型共用一个 Key；也可随时切换硅基流动、阿里云百炼、OpenAI 或本地 Ollama。</p>
+          </div>
+          <div class="card">
+            <div class="feat-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h10M9 4v2M6.5 6c.6 3.8 2.6 7.3 5.5 9.5M13 20l4-10 4 10"/></svg></div>
+            <h3 data-i18n="f3t">双语对照 + 专有名词保护</h3>
+            <p data-i18n="f3d">支持中、繁、英、日、韩同步翻译结构化纪要与逐字稿；自定义行业术语与产品型号词表（如 3D-AOI、3Xi-M110），绝不误翻。</p>
+          </div>
+          <div class="card">
+            <div class="feat-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg></div>
+            <h3 data-i18n="f4t">秒跳回放与五格式商务导出</h3>
+            <p data-i18n="f4d">点击任意 [MM:SS] 时间码精准跳转录屏，支持截取关键帧画面并一键导出 Word (.docx)、A4 PDF、独立 HTML、Markdown 与 SRT 字幕。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="compare">
+      <div class="container">
+        <div class="sec-head">
+          <h2 data-i18n="cmpHead">为什么不直接用云端订阅会议软件？</h2>
+          <p data-i18n="cmpSub">如果你在意商业隐私、讨厌每年续费、或者经常需要跨国双语交付，本地买断更划算。</p>
+        </div>
+        <div class="cmp-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th data-i18n="cmpCol1">对比维度</th>
+                <th style="color:var(--blue)">MeetingPulse 会纪录</th>
+                <th data-i18n="cmpCol3">常见云端会议 SaaS</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td data-i18n="r1c1">付费方式</td>
+                <td class="hl" data-i18n="r1c2">一次买断，无持续月费</td>
+                <td data-i18n="r1c3">¥200–¥1000+ / 年持续订阅</td>
+              </tr>
+              <tr>
+                <td data-i18n="r2c1">录音与纪要存储位置</td>
+                <td class="hl" data-i18n="r2c2">100% 留存本机硬盘</td>
+                <td data-i18n="r2c3">强制上传第三方云端服务器</td>
+              </tr>
+              <tr>
+                <td data-i18n="r3c1">AI 模型自由度</td>
+                <td class="hl" data-i18n="r3c2">自由切换 DeepSeek / 百炼 / OpenAI / Ollama</td>
+                <td data-i18n="r3c3">绑定单一平台模型，受限时长配额</td>
+              </tr>
+              <tr>
+                <td data-i18n="r4c1">专有名词与型号保留</td>
+                <td class="hl" data-i18n="r4c2">内置词表强制保留原文</td>
+                <td data-i18n="r4c3">容易误翻或混淆技术缩写</td>
+              </tr>
+              <tr>
+                <td data-i18n="r5c1">对外商务交付</td>
+                <td class="hl" data-i18n="r5c2">一键导出规范 Word / PDF / 双语对照</td>
+                <td data-i18n="r5c3">多依赖网页分享链接，受权限约束</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="pricing">
+      <div class="container">
+        <div class="sec-head">
+          <h2 data-i18n="priceHead">透明简单的买断定价</h2>
+          <p data-i18n="priceSub">软件本身一次买断；AI 调用使用你自己的 API Key，按官方成本直付，绝不加价抽水。</p>
+        </div>
+        <div class="grid-3">
+          <div class="price-card">
+            <h3 style="margin:0" data-i18n="p1Title">免费试用版</h3>
+            <div class="price tabular">¥0 <small data-i18n="p1Unit">/ $0</small></div>
+            <ul class="price-list">
+              <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="20 6 9 17 4 12"/></svg><span data-i18n="p1f1">内置示例会议永久免费体验</span></li>
+              <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="20 6 9 17 4 12"/></svg><span data-i18n="p1f2">3 场真实会议全功能免费试用</span></li>
+              <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="20 6 9 17 4 12"/></svg><span data-i18n="p1f3">包含双路录屏与 Markdown / HTML / SRT 导出</span></li>
+            </ul>
+            <a class="btn" href="#top" onclick="window.scrollTo({top:0,behavior:'smooth'});return false;" data-i18n="p1Btn">立即免费下载</a>
+          </div>
+
+          <div class="price-card featured">
+            <span class="ribbon" data-i18n="p2Ribbon">早鸟推荐</span>
+            <h3 style="margin:0" data-i18n="p2Title">个人专业买断版</h3>
+            <div class="price tabular">¥99 <small data-i18n="p2Unit">/ $29 一次买断</small></div>
+            <ul class="price-list">
+              <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="20 6 9 17 4 12"/></svg><span data-i18n="p2f1">不限会议场次与录屏时长</span></li>
+              <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="20 6 9 17 4 12"/></svg><span data-i18n="p2f2">Windows + macOS 通用，支持 2 台个人设备</span></li>
+              <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="20 6 9 17 4 12"/></svg><span data-i18n="p2f3">永久解锁 Word / PDF / 双语对照翻译导出</span></li>
+              <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="20 6 9 17 4 12"/></svg><span data-i18n="p2f4">含 v1.x 全系列免费更新</span></li>
+            </ul>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              <a class="btn btn-primary" id="buyProCn" href="https://mbd.pub/" target="_blank" rel="noopener" data-i18n="p2BtnCn">国内购买（面包多 / 微信支付宝）</a>
+              <a class="btn btn-sm" id="buyProGlobal" href="https://lemonsqueezy.com/" target="_blank" rel="noopener">Global Checkout · $29 (Card / PayPal)</a>
+            </div>
+          </div>
+
+          <div class="price-card">
+            <h3 style="margin:0" data-i18n="p3Title">团队 5 席位版</h3>
+            <div class="price tabular">¥499 <small data-i18n="p3Unit">/ $129 一次买断</small></div>
+            <ul class="price-list">
+              <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="20 6 9 17 4 12"/></svg><span data-i18n="p3f1">含 5 位团队成员独立设备激活额度</span></li>
+              <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="20 6 9 17 4 12"/></svg><span data-i18n="p3f2">支持可商用授权发票说明与统一部署指引</span></li>
+              <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="20 6 9 17 4 12"/></svg><span data-i18n="p3f3">优先邮件支持与行业术语词表模板</span></li>
+            </ul>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              <a class="btn" id="buyTeamCn" href="https://mbd.pub/" target="_blank" rel="noopener" data-i18n="p3BtnCn">购买团队 5 席位版</a>
+              <a class="btn btn-sm" id="buyTeamGlobal" href="https://lemonsqueezy.com/" target="_blank" rel="noopener">Team Checkout · $129</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="faq">
+      <div class="container" style="max-width:820px;">
+        <div class="sec-head">
+          <h2 data-i18n="faqHead">常见问题</h2>
+        </div>
+        <details open>
+          <summary data-i18n="q1">使用 AI 转写和整理纪要还要额外花多少钱？</summary>
+          <p data-i18n="a1">软件本身买断后不再收费。AI API 按你自己的密钥向官方直付：以 DeepSeek 为例，官方 ASR 约 \$0.116 / 小时（折合每小时会议不到 1 元人民币），生成纪要与翻译通常每场仅几分钱。</p>
+        </details>
+        <details>
+          <summary data-i18n="q2">录音和会议纪要会经过开发者的服务器吗？</summary>
+          <p data-i18n="a2">绝对不会。本应用没有后台云端存储，所有视频、音频、截图、纪要均保存在你的本地电脑，API Key 通过系统密钥链加密保存，调用时由你的电脑直接请求你选择的模型服务商。</p>
+        </details>
+        <details>
+          <summary data-i18n="q3">Windows 安装时提示“未知发布者”或 macOS 提示“无法验证开发者”怎么办？</summary>
+          <p data-i18n="a3">早期独立版本暂未接入商业代码签名证书。Windows 请点击「更多信息 → 仍要运行」；macOS 将应用拖入「应用程序」后在终端执行一次 xattr -cr /Applications/MeetingPulse.app 即可正常打开。</p>
+        </details>
+        <details>
+          <summary data-i18n="q4">换电脑后激活码还能继续用吗？</summary>
+          <p data-i18n="a4">可以。打开旧电脑上的「管理激活码 → 解绑本机」，再在新电脑粘贴原激活码即可重新激活。如旧电脑损坏无法解绑，发邮件联系支持重置即可。</p>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container foot-row">
+      <div>© 2026 MeetingPulse · 会纪录. All rights reserved.</div>
+      <div class="foot-links">
+        <a href="legal.html#privacy" data-i18n="fPrivacy">隐私政策</a>
+        <a href="legal.html#terms" data-i18n="fTerms">服务协议</a>
+        <a href="legal.html#refund" data-i18n="fRefund">7 天退款说明</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // Apply checkout URLs
+    const cfg = window.CHECKOUT_CONFIG;
+    document.getElementById('dlWin').href = cfg.downloadWin;
+    document.getElementById('dlMac').href = cfg.downloadMac;
+    document.getElementById('dlQuark').href = cfg.downloadQuark;
+    document.getElementById('dlWinZip').href = cfg.downloadWinZip;
+    document.getElementById('dlAll').href = cfg.releasesPage;
+    document.getElementById('buyProCn').href = cfg.buyProCn;
+    document.getElementById('buyProGlobal').href = cfg.buyProGlobal;
+    document.getElementById('buyTeamCn').href = cfg.buyTeamCn;
+    document.getElementById('buyTeamGlobal').href = cfg.buyTeamGlobal;
+
+    // Theme toggle
+    const themeBtn = document.getElementById('themeBtn');
+    const savedTheme = localStorage.getItem('mp-site-theme');
+    if (savedTheme) document.documentElement.setAttribute('data-theme', savedTheme);
+    themeBtn.addEventListener('click', () => {
+      const next = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', next);
+      localStorage.setItem('mp-site-theme', next);
+    });
+
+    // Preview tabs
+    document.querySelectorAll('.mock-tab').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.mock-tab').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        ['rec', 'min', 'bi'].forEach((k) => {
+          document.getElementById('panel-' + k).style.display = btn.dataset.tab === k ? 'grid' : 'none';
+        });
+      });
+    });
+
+    // Bilingual toggle
+    const EN = {
+      brandSub: 'Desktop',
+      navFeatures: 'Features',
+      navCompare: 'Compare',
+      navPricing: 'Pricing',
+      navFaq: 'FAQ',
+      navBuy: 'Get Pro',
+      eyebrow: 'v1.2.0 Released · Built-in DeepSeek One-Key Pipeline',
+      heroTitle: 'Record Locally. Generate & Translate Bilingual Meeting Minutes.',
+      heroLead: 'Your recordings and notes stay 100% on your own computer. Bring your own DeepSeek, DashScope, OpenAI, or Ollama API key. One-time buyout, zero monthly fees.',
+      dlWin: 'Download for Windows (v1.2.0)',
+      dlMac: 'Download for macOS (Apple Silicon)',
+      dlQuark: 'China Mirror (Quark Pan · Win & macOS)',
+      dlWinZip: 'Windows Portable ZIP',
+      dlAll: 'All GitHub Releases',
+      heroMeta: 'Free trial for 3 real meetings · No account required · Windows 10/11 & macOS',
+      tabRec: 'Recorder Studio',
+      tabMin: 'Structured Minutes',
+      tabBi: 'Bilingual Translation',
+      mockRecTitle: 'Zoom / Teams / Tencent Meeting Capture',
+      mockRecDesc: 'Auto-discovers screens and windows with live previews. Mixes system audio and microphone into 110s 16kHz WAV chunks with zero FFmpeg dependency.',
+      mockCtrlTitle: 'Floating Control Bar & Global Shortcut',
+      mockCtrl1: 'Cmd / Ctrl + Shift + R to start or stop instantly',
+      mockCtrl2: 'Bookmark key moments bound to exact timestamps',
+      mockCtrl3: 'Auto-runs DeepSeek ASR + LLM summarization after stop',
+      mockCtrl4: 'API keys encrypted via OS keychain (DPAPI / Keychain)',
+      mockMin1Title: 'Overview & Decisions',
+      mockMin1Desc: 'Aligned on 3D-AOI / 3D-AXI line rollout across Suzhou and Hsinchu. Patch v4.2 reduced false calls by ~18%; FAT locked for Q2 Week 1.',
+      mockMin2Title: 'Action Items',
+      mockMin2a: 'Ken: Share v4.2 release notes and metrics by Friday (High)',
+      mockMin2b: 'Lin: Deliver automotive PCB cycle-time table Tuesday (High)',
+      mockMin2c: 'Chen: Confirm Hsinchu FAT schedule Wednesday (Medium)',
+      featHead: 'Built for Executives & Cross-Border Teams',
+      featSub: 'No cloud lock-in, no bloated social feeds. Just fast local recording, accurate minutes, clean translation, and polished exports.',
+      f1t: 'Dual-Track Recording, Ready Out of the Box',
+      f1d: 'Captures system audio and mic simultaneously. Also imports MP4, WebM, MP3, WAV, or TXT/SRT transcripts.',
+      f2t: 'One DeepSeek Key for Everything',
+      f2d: 'Uses DeepSeek official ASR (~$0.116/hr) and LLM with a single shared API key. Switch to SiliconFlow, Bailian, OpenAI, or Ollama anytime.',
+      f3t: 'Bilingual Side-by-Side + Glossary Lock',
+      f3d: 'Translates both structured minutes and transcripts across EN, ZH, TW, JA, and KO while keeping model numbers untouched.',
+      f4t: 'Click-to-Seek & 5 Export Formats',
+      f4d: 'Jump to any [MM:SS] timestamp in playback, save keyframe snapshots, and export Word (.docx), PDF, HTML, Markdown, and SRT.',
+      cmpHead: 'Why Not a Cloud Subscription Tool?',
+      cmpSub: 'If you care about confidentiality, dislike recurring fees, or deliver bilingual recaps, local buyout wins.',
+      cmpCol1: 'Dimension',
+      cmpCol3: 'Typical Cloud Meeting SaaS',
+      r1c1: 'Pricing Model', r1c2: 'One-time buyout, zero monthly fee', r1c3: '$120–$360 / year recurring',
+      r2c1: 'Data Residency', r2c2: '100% stored on your local drive', r2c3: 'Uploaded to third-party cloud',
+      r3c1: 'AI Provider Choice', r3c2: 'DeepSeek / Bailian / OpenAI / Ollama', r3c3: 'Locked to vendor model & quotas',
+      r4c1: 'Glossary Protection', r4c2: 'Custom term list preserved verbatim', r4c3: 'Often mistranslates technical codes',
+      r5c1: 'Executive Deliverables', r5c2: 'Clean Word / PDF / Bilingual reports', r5c3: 'Share links behind account walls',
+      priceHead: 'Simple One-Time Pricing',
+      priceSub: 'Pay once for the desktop app. Bring your own API key at official cost with zero markup.',
+      p1Title: 'Free Trial', p1Unit: '/ forever',
+      p1f1: 'Unlimited access to built-in demo meeting',
+      p1f2: '3 full real meetings free trial',
+      p1f3: 'Dual-track recording & MD / HTML / SRT export',
+      p1Btn: 'Download Free',
+      p2Ribbon: 'Most Popular', p2Title: 'Personal Pro', p2Unit: 'one-time',
+      p2f1: 'Unlimited meetings & recording length',
+      p2f2: 'Windows + macOS universal, up to 2 devices',
+      p2f3: 'Unlimited Word, PDF & bilingual translation',
+      p2f4: 'Free v1.x updates included',
+      p2BtnCn: 'Buy in China (CNY ¥99)',
+      p3Title: 'Team 5 Seats', p3Unit: 'one-time',
+      p3f1: '5 team seats across Windows & macOS',
+      p3f2: 'Commercial invoice notice & rollout guide',
+      p3f3: 'Priority email support & glossary templates',
+      p3BtnCn: 'Buy Team (CNY ¥499)',
+      faqHead: 'Frequently Asked Questions',
+      q1: 'Are there any extra AI costs?',
+      a1: 'The app itself has zero recurring fee. You pay your chosen API provider directly (e.g. DeepSeek ASR is ~$0.116/hr; summarizing a 1-hour meeting costs a few cents).',
+      q2: 'Do my recordings pass through your servers?',
+      a2: 'Never. There is no cloud backend. All media and notes live strictly on your disk, and your device calls your chosen AI endpoint directly.',
+      q3: 'Why do I see a SmartScreen or Gatekeeper warning?',
+      a3: 'Early indie builds are unsigned. On Windows click "More info → Run anyway". On macOS drag to Applications and run xattr -cr /Applications/MeetingPulse.app once.',
+      q4: 'Can I move my license to a new computer?',
+      a4: 'Yes. Deactivate on the old machine inside License Settings, then enter the same key on your new device.',
+      fPrivacy: 'Privacy Policy', fTerms: 'Terms of Service', fRefund: '7-Day Refund',
+    };
+    const ZH = {};
+    document.querySelectorAll('[data-i18n]').forEach((el) => { ZH[el.dataset.i18n] = el.textContent; });
+    let curLang = 'zh';
+    document.getElementById('langBtn').addEventListener('click', () => {
+      curLang = curLang === 'zh' ? 'en' : 'zh';
+      document.getElementById('langBtn').textContent = curLang === 'zh' ? 'EN' : '中文';
+      document.documentElement.lang = curLang === 'zh' ? 'zh-CN' : 'en';
+      const dict = curLang === 'en' ? EN : ZH;
+      document.querySelectorAll('[data-i18n]').forEach((el) => {
+        if (dict[el.dataset.i18n]) el.textContent = dict[el.dataset.i18n];
+      });
+    });
+  </script>
+</body>
+</html>
